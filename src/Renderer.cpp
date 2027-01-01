@@ -3,15 +3,14 @@
 #include <ftxui/dom/elements.hpp>
 
 #include <iostream>
-#include <thread>
-#include <chrono>
 
-Renderer::Renderer(int width, int height, int targetFPS) :
-    m_Width(width), m_Height(height), m_TargetFPS(targetFPS), m_AspectRatio(static_cast<float>(width) / static_cast<float>(height * 2)),
-    m_Screen(ftxui::Screen::Create(ftxui::Dimension::Fixed(width), ftxui::Dimension::Fixed(height))), m_DepthBuffer(width * height), m_Camera(1.0f)
+Renderer::Renderer(int width, int height) :
+    m_Width(width), m_Height(height), m_AspectRatio(static_cast<float>(width) / static_cast<float>(height * 2)),
+    m_Screen(ftxui::Screen::Create(ftxui::Dimension::Fixed(width), ftxui::Dimension::Fixed(height))), m_DepthBuffer(width * height),
+    m_Camera(1.0f)
 {
 #ifdef _WIN32
-    m_AspectRatio *= 8.0f / 9.0f;
+    m_AspectRatio *= 8.0f / 9.0f; // Fuckass engineers at Microsoft decided that the console font should be 4:9
 #endif
 }
 
@@ -44,7 +43,7 @@ void Renderer::DrawVertex(const Vertex& vertex)
 
 void Renderer::DrawMesh(const Mesh& mesh)
 {
-    for (const auto& vertex : mesh.LocalToWorld())
+    for (const Vertex& vertex : mesh.LocalToWorld())
     {
         DrawVertex(vertex);
     }
@@ -52,14 +51,6 @@ void Renderer::DrawMesh(const Mesh& mesh)
 
 void Renderer::Render()
 {
-    using namespace std::chrono;
-
-    static time_point<high_resolution_clock> start = high_resolution_clock::now();
-    time_point<high_resolution_clock> now = high_resolution_clock::now();
-
-    m_DeltaTime = std::chrono::duration_cast<nanoseconds>(now - start).count() / static_cast<float>(nanoseconds::period::den);
-    start = now;
-
     std::cout << m_Screen.ResetPosition();
 
     if (m_EnableBorder)
@@ -80,11 +71,6 @@ void Renderer::Render()
             m_Screen.CellAt(x, y) = ftxui::Cell{};
             m_DepthBuffer[x + y * Width()] = 0.0f;
         }
-    }
-
-    if (m_TargetFPS > 0)
-    {
-        std::this_thread::sleep_for(nanoseconds(nanoseconds::period::den / m_TargetFPS));
     }
 }
 

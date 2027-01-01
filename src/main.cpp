@@ -6,6 +6,9 @@
 #include "helpers/args.h"
 #include "helpers/shapes.h"
 
+#include <chrono>
+#include <thread>
+
 int main(int argc, const char* argv[])
 {
     args::push(&argc, &argv);
@@ -49,16 +52,13 @@ int main(int argc, const char* argv[])
         height = theight;
     }
 
-    Renderer renderer{ width, height, fps };
+    Renderer renderer{ width, height };
     Camera& camera = renderer.GetCamera();
 
     renderer.SetBorder(border);
 
     Mesh donut = shapes::Torus(1.0f, 0.25f, 100, 100);
     donut.position = { 0.0f, 0.0f, 3.0f };
-
-    Mesh ball = shapes::Sphere(1.0f, 100, 100);
-    ball.position = { 2.5f, 0.0f, 5.0f };
 
     std::unique_ptr<Shader> shader = std::make_unique<PixelShade>();
 
@@ -74,13 +74,34 @@ int main(int argc, const char* argv[])
 
     renderer.BindShader(std::move(shader));
 
+    float time = 0.0f;
+    float lastTime = 0.0f;
+    float deltaTime = 0.0f;
+
+    size_t frameCount = 0;
+
+    using namespace std::chrono;
+
+    time_point<steady_clock> start = steady_clock::now();
+
     while (true)
     {
-        donut.rotation.x += 45.0f * renderer.DeltaTime();
-        donut.rotation.y += 90.0f * renderer.DeltaTime();
+        time_point<steady_clock> now = steady_clock::now();
+
+        time = std::chrono::duration_cast<nanoseconds>(now - start).count() / static_cast<float>(nanoseconds::period::den);
+        deltaTime = time - lastTime;
+        lastTime = time;
+
+        donut.rotation.x += 45.0f * deltaTime;
+        donut.rotation.y += 90.0f * deltaTime;
 
         renderer.DrawMesh(donut);
-        // renderer.DrawMesh(ball);
         renderer.Render();
+
+        if (fps)
+        {
+            time_point<steady_clock> nextTime = start + duration_cast<nanoseconds>(duration<float>(++frameCount * (1.0f / fps)));
+            std::this_thread::sleep_until(nextTime);
+        }
     }
 }

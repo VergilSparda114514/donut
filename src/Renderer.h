@@ -14,7 +14,7 @@
 class Renderer
 {
 public:
-    Renderer(int width = 80, int height = 40, int targetFPS = 30);
+    Renderer(int width = 80, int height = 40);
 
     void BindShader(std::unique_ptr<Shader> shader);
     void DrawVertex(const Vertex& point);
@@ -28,13 +28,10 @@ public:
 
     constexpr int Width() const { return m_Width; }
     constexpr int Height() const { return m_Height; }
-    constexpr float DeltaTime() const { return m_DeltaTime; }
 private:
     int m_Width = 0;
     int m_Height = 0;
-    int m_TargetFPS = 0;
     float m_AspectRatio = 0.0f;
-    float m_DeltaTime = 0.0f;
     bool m_EnableBorder = true;
 
     ftxui::Screen m_Screen;
